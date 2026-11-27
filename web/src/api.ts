@@ -90,9 +90,14 @@ export class Api {
     });
   }
 
-  /** Presses one tmux key name: `Escape`, `C-c`, `Enter`, `Up`. */
+  /** Presses one key of the server's closed set: `Escape Tab BTab Enter Up Down Left Right PageUp PageDown C-c C-d`. */
   async key(index: number, key: string): Promise<void> {
     await this.fetch(`/api/sessions/${index}/send`, { method: "POST", body: JSON.stringify({ key }) });
+  }
+
+  /** Leaves scroll (copy) mode if the window is in it; the live screen is left alone. */
+  async live(index: number): Promise<void> {
+    await this.fetch(`/api/sessions/${index}/live`, { method: "POST" });
   }
 
   eventsUrl(): string {

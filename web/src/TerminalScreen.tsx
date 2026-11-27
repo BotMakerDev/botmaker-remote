@@ -4,6 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import type { Api, Session } from "./api";
 import { loadQuickReplies, saveQuickReplies } from "./config";
+import { lineToSend, loadHistory, remember, saveHistory, step } from "./inputLine";
 import { attachTouchScroll } from "./touchScroll";
 
 interface Props {
@@ -16,9 +17,13 @@ interface Props {
 const SPECIAL_KEYS: Array<[label: string, key: string]> = [
   ["Esc", "Escape"],
   ["Tab", "Tab"],
+  ["⇧Tab", "BTab"],
+  ["←", "Left"],
   ["↑", "Up"],
   ["↓", "Down"],
+  ["→", "Right"],
   ["^C", "C-c"],
+  ["^D", "C-d"],
   ["⏎", "Enter"],
 ];
 
@@ -32,7 +37,14 @@ export function TerminalScreen({ api, session, onBack }: Props) {
   const box = useRef<HTMLDivElement | null>(null);
   const term = useRef<Terminal | null>(null);
   const [status, setStatus] = useState<"connecting" | "open" | "closed">("connecting");
+  const footer = useRef<HTMLDivElement | null>(null);
   const [replies, setReplies] = useState<string[]>(loadQuickReplies);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [bang, setBang] = useState(false);
+  const [history, setHistory] = useState<string[]>(loadHistory);
+  const [at, setAt] = useState(-1);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const el = box.current;
@@ -99,7 +111,9 @@ export function TerminalScreen({ api, session, onBack }: Props) {
     // The soft keyboard resizes the visual viewport, not always the layout box.
     const vv = window.visualViewport;
     const onViewport = () => {
-      el.style.height = `${(vv?.height ?? window.innerHeight) - el.getBoundingClientRect().top - 52}px`;
+      // Leaves room for the input row and the key bar under the terminal (measured, so a wrapped bar still fits).
+      const below = (footer.current?.offsetHeight ?? 52) + 16;
+      el.style.height = `${(vv?.height ?? window.innerHeight) - el.getBoundingClientRect().top - below}px`;
       fit.fit();
       sendSize();
     };
@@ -121,17 +135,42 @@ export function TerminalScreen({ api, session, onBack }: Props) {
     };
   }, [api, session.index]);
 
-  const editReplies = () => {
-    const edited = prompt("Quick replies, one per line:", replies.join("\n"));
-    if (edited === null) return;
-    const list = edited
+  const saveReplies = () => {
+    const list = (editing ?? "")
       .split("\n")
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
-    if (list.length === 0) return;
-    setReplies(list);
-    saveQuickReplies(list);
+    if (list.length > 0) {
+      setReplies(list);
+      saveQuickReplies(list);
+    }
+    setEditing(null);
   };
+
+  const submit = async () => {
+    const line = lineToSend(text, bang);
+    if (line === "") return;
+    setError("");
+    try {
+      await api.send(session.index, line, true);
+      const next = remember(history, line);
+      setHistory(next);
+      saveHistory(next);
+      setText("");
+      setAt(-1);
+    } catch (e) {
+      // The line stays in the field, so a dropped connection loses nothing typed.
+      setError(e instanceof Error ? e.message : "send failed");
+    }
+  };
+
+  const walk = (older: boolean) => {
+    const to = step(at, older, history.length);
+    setAt(to);
+    setText(to === -1 ? "" : history[to]);
+  };
+
+  const leaveScroll = () => void api.live(session.index).catch((e: Error) => setError(e.message));
 
   return (
     <div className="screen terminal">
@@ -144,23 +183,93 @@ export function TerminalScreen({ api, session, onBack }: Props) {
         <button className="ghost" onClick={() => term.current?.focus()} aria-label="keyboard">
           ⌨
         </button>
-        <button className="ghost" onClick={editReplies} aria-label="edit quick replies">
+        <button className="ghost" onClick={leaveScroll} aria-label="back to the live screen">
+          ⤓
+        </button>
+        <button className="ghost" onClick={() => setEditing(replies.join("\n"))} aria-label="edit quick replies">
           ⋯
         </button>
       </header>
       <div className="term-box" ref={box} />
-      <div className="bar">
-        {SPECIAL_KEYS.map(([label, key]) => (
-          <button key={key} className="key" onClick={() => void api.key(session.index, key)}>
-            {label}
+      <div className="footer" ref={footer}>
+        {error && <div className="small status-closed">{error}</div>}
+        <div className="input-row">
+          <button
+            className={bang ? "key bang on" : "key bang"}
+            aria-pressed={bang}
+            aria-label="shell command mode"
+            onClick={() => setBang(!bang)}
+          >
+            !
           </button>
-        ))}
-        {replies.map((r) => (
-          <button key={r} className="reply" onClick={() => void api.send(session.index, r, true)}>
-            {r}
+          <input
+            value={text}
+            placeholder={bang ? "shell command" : "message"}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            onChange={(e) => {
+              setText(e.target.value);
+              setAt(-1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void submit();
+            }}
+          />
+          <button className="ghost" aria-label="older line" onClick={() => walk(true)}>
+            ▲
           </button>
-        ))}
+          <button className="ghost" aria-label="newer line" onClick={() => walk(false)}>
+            ▼
+          </button>
+          <button className="key" onClick={() => void submit()}>
+            Send
+          </button>
+        </div>
+        <div className="bar">
+          {SPECIAL_KEYS.map(([label, key]) => (
+            <button
+              key={key}
+              className="key"
+              onClick={() => void api.key(session.index, key).catch((e: Error) => setError(e.message))}
+            >
+              {label}
+            </button>
+          ))}
+          {replies.map((r) => (
+            <button
+              key={r}
+              className="reply"
+              onClick={() => void api.send(session.index, r, true).catch((e: Error) => setError(e.message))}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
       </div>
+      {editing !== null && (
+        <div className="sheet" role="dialog" aria-label="quick replies">
+          <div className="sheet-body">
+            <div className="small muted">Quick replies, one per line</div>
+            <textarea
+              value={editing}
+              rows={8}
+              autoCapitalize="off"
+              spellCheck={false}
+              onChange={(e) => setEditing(e.target.value)}
+            />
+            <div className="sheet-actions">
+              <button className="ghost" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              <button className="key" onClick={saveReplies}>
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

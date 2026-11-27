@@ -6,6 +6,22 @@ notes (`tools/changelog-section.sh`), and the release refuses a version with no 
 Sections are `## [x.y.z] — YYYY-MM-DD`, newest first. Releases up to 0.5.0 have their notes on their GitHub
 Release only.
 
+## [Unreleased]
+
+### Added
+
+- **An input row under the terminal**: a `!` toggle (Claude's bash mode: the line is sent as `!<line>`), a text field
+  that sends on Enter, and ▲▼ through the last 30 lines sent. A failed send keeps the line and says why.
+- Keys: Shift+Tab, ←, →, Ctrl+D beside Esc, Tab, ↑, ↓, Ctrl+C, Enter. The server accepts only these.
+- ⤓ in the header leaves scroll mode (`POST /api/sessions/{i}/live`), so a stray drag is never stuck.
+
+### Changed
+
+- Quick replies are edited in an in-app sheet, not a `prompt()` dialog.
+- The terminal's height leaves room for the measured input row and key bar.
+
+Needs `botmaker-remote-claude` with the key allow-list and `/live` (its `[Unreleased]`).
+
 ## [0.6.1] — 2026-11-16
 
 ### Fixed

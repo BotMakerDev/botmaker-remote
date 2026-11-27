@@ -319,6 +319,57 @@ button.update {
 .terminal .bar .key {
   border-color: var(--accent);
 }
+.terminal .footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.terminal .input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.terminal .input-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 16px; /* below 16px a phone browser zooms the page when the field is focused */
+}
+.terminal .input-row .bang {
+  font-family: ui-monospace, Menlo, monospace;
+  font-weight: bold;
+  padding: 8px 14px;
+}
+.terminal .input-row .bang.on {
+  background: var(--accent);
+  color: #0f1115;
+}
+.sheet {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-end;
+}
+.sheet-body {
+  width: 100%;
+  background: #1a1d24;
+  padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sheet-body textarea {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 16px;
+}
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .status-open {
   color: var(--running);
 }

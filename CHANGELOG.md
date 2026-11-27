@@ -24,7 +24,7 @@ Release only.
 - Quick replies are edited in an in-app sheet, not a `prompt()` dialog.
 - The terminal's height leaves room for the measured input row and key bar.
 
-Needs `botmaker-remote-claude` with the key allow-list and `/live` (its `[Unreleased]`).
+Needs `pocketclaude` with the key allow-list and `/live` (its `[Unreleased]`).
 
 ## [0.6.1] — 2026-11-16
 

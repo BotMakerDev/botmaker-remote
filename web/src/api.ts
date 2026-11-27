@@ -72,6 +72,18 @@ export class Api {
     return (await res.json()) as Session;
   }
 
+  /**
+   * Opens a window running `claude --continue` under `slot`, in the directory window `from` is in: the same
+   * conversation under another account. The window `from` keeps running.
+   */
+  async continueUnder(slot: string, name: string, from: number): Promise<Session> {
+    const res = await this.fetch("/api/sessions", {
+      method: "POST",
+      body: JSON.stringify({ slot, name, continue: true, from }),
+    });
+    return (await res.json()) as Session;
+  }
+
   /** A directory's sub-directories on the server; `path` empty is home. Nothing above home is listed. */
   dirs(path: string): Promise<DirListing> {
     return this.get(`/api/dirs?path=${encodeURIComponent(path)}`);

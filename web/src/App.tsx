@@ -47,7 +47,7 @@ export function App() {
 
   if (open) {
     const live = sessions.find((s) => s.index === open.index) ?? open;
-    return <TerminalScreen api={api} session={live} onBack={() => setOpen(null)} />;
+    return <TerminalScreen api={api} session={live} onBack={() => setOpen(null)} onSwitch={setOpen} />;
   }
 
   return (

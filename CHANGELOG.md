@@ -12,6 +12,9 @@ Release only.
 
 - **An input row under the terminal**: a `!` toggle (Claude's bash mode: the line is sent as `!<line>`), a text field
   that sends on Enter, and ▲▼ through the last 30 lines sent. A failed send keeps the line and says why.
+- **⇄ in the terminal's header continues the conversation under another account**: pick one from the list with its
+  usage, and a new window opens on `claude --continue` in the same directory and shows at once. The old window keeps
+  running and its terminal stays one tap away in the list.
 - **The terminal's header shows the account**: `label · 5h 19% · 7d 40%`, refreshed every minute.
 - Keys: Shift+Tab, ←, →, Ctrl+D beside Esc, Tab, ↑, ↓, Ctrl+C, Enter. The server accepts only these.
 - ⤓ in the header leaves scroll mode (`POST /api/sessions/{i}/live`), so a stray drag is never stuck.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
-import type { Api, Session } from "./api";
+import type { Account, Api, Session } from "./api";
 import { loadQuickReplies, saveQuickReplies } from "./config";
 import { accountLine, lineToSend, loadHistory, remember, saveHistory, step } from "./inputLine";
 import { attachTouchScroll } from "./touchScroll";
@@ -11,6 +11,8 @@ interface Props {
   api: Api;
   session: Session;
   onBack: () => void;
+  /** Shows another window's terminal: the one the account switcher just opened. */
+  onSwitch: (session: Session) => void;
 }
 
 /** Keys the soft keyboard has no way to type, sent as tmux key names. */
@@ -33,7 +35,7 @@ const SPECIAL_KEYS: Array<[label: string, key: string]> = [
  * the socket so a reply lands even while the socket is reconnecting, and so the server marks the window
  * `running` the same way for both.
  */
-export function TerminalScreen({ api, session, onBack }: Props) {
+export function TerminalScreen({ api, session, onBack, onSwitch }: Props) {
   const box = useRef<HTMLDivElement | null>(null);
   const term = useRef<Terminal | null>(null);
   const [status, setStatus] = useState<"connecting" | "open" | "closed">("connecting");
@@ -46,6 +48,8 @@ export function TerminalScreen({ api, session, onBack }: Props) {
   const [at, setAt] = useState(-1);
   const [error, setError] = useState("");
   const [account, setAccount] = useState(session.account);
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [switching, setSwitching] = useState(false);
 
   // Usage moves in minutes: ask again every minute while the terminal is open (the server caches cswap for 30 s).
   useEffect(() => {
@@ -183,7 +187,31 @@ export function TerminalScreen({ api, session, onBack }: Props) {
     setText(to === -1 ? "" : history[to]);
   };
 
-  const leaveScroll = () => void api.live(session.index).catch((e: Error) => setError(e.message));
+  const openSwitcher = () => {
+    setAccounts([]);
+    void api
+      .accounts()
+      .then(setAccounts)
+      .catch((e: Error) => {
+        setAccounts(null);
+        setError(e.message);
+      });
+  };
+
+  /** The same conversation under `to`, in a new window beside this one; this window keeps running. */
+  const switchTo = async (to: Account) => {
+    setSwitching(true);
+    try {
+      onSwitch(await api.continueUnder(to.slot, to.label, session.index));
+      setAccounts(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "could not open the window");
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const leaveScroll =() => void api.live(session.index).catch((e: Error) => setError(e.message));
 
   return (
     <div className="screen terminal">
@@ -198,6 +226,9 @@ export function TerminalScreen({ api, session, onBack }: Props) {
         <span className={`muted small status-${status}`}>{status}</span>
         <button className="ghost" onClick={() => term.current?.focus()} aria-label="keyboard">
           ⌨
+        </button>
+        <button className="ghost" onClick={openSwitcher} aria-label="continue under another account">
+          ⇄
         </button>
         <button className="ghost" onClick={leaveScroll} aria-label="back to the live screen">
           ⤓
@@ -264,6 +295,29 @@ export function TerminalScreen({ api, session, onBack }: Props) {
           ))}
         </div>
       </div>
+      {accounts !== null && (
+        <div className="sheet" role="dialog" aria-label="continue under another account">
+          <div className="sheet-body">
+            <div className="small muted">Continue this conversation under… (opens a new window; this one keeps running)</div>
+            {accounts.length === 0 && <div className="small muted">loading…</div>}
+            {accounts.map((a) => (
+              <button
+                key={a.slot}
+                className="key"
+                disabled={switching || a.slot === session.slot}
+                onClick={() => void switchTo(a)}
+              >
+                {a.label} · 5h {a.fiveHour}% · 7d {a.sevenDay}%{a.slot === session.slot ? " (this one)" : ""}
+              </button>
+            ))}
+            <div className="sheet-actions">
+              <button className="ghost" onClick={() => setAccounts(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {editing !== null && (
         <div className="sheet" role="dialog" aria-label="quick replies">
           <div className="sheet-body">

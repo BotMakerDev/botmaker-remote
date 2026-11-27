@@ -5,6 +5,10 @@ export interface Session {
   index: number;
   name: string;
   command: string;
+  /** The cswap slot the window was opened for; empty for a window the server did not open. */
+  slot: string;
+  /** That slot's account and usage, when `cswap list` named it. */
+  account?: { label: string; fiveHour: number; sevenDay: number };
   state: "running" | "waiting" | "idle";
   message?: string;
   at?: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_MAX, lineToSend, remember, step } from "./inputLine";
+import { HISTORY_MAX, accountLine, lineToSend, remember, step } from "./inputLine";
 
 describe("lineToSend", () => {
   it("prefixes ! only when the toggle is on and the line has none", () => {
@@ -23,6 +23,13 @@ describe("remember", () => {
     const next = remember(full, "new");
     expect(next).toHaveLength(HISTORY_MAX);
     expect(next[0]).toBe("new");
+  });
+});
+
+describe("accountLine", () => {
+  it("reads label and both usages, and is empty without an account", () => {
+    expect(accountLine({ label: "me", fiveHour: 19, sevenDay: 40 })).toBe("me · 5h 19% · 7d 40%");
+    expect(accountLine(undefined)).toBe("");
   });
 });
 

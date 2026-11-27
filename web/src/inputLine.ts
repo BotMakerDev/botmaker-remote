@@ -32,6 +32,11 @@ export function step(at: number, older: boolean, length: number): number {
   return older ? Math.min(at + 1, length - 1) : Math.max(at - 1, -1);
 }
 
+/** The terminal header's account line: `label · 5h 19% · 7d 40%`; empty when the window has no known account. */
+export function accountLine(account?: { label: string; fiveHour: number; sevenDay: number }): string {
+  return account ? `${account.label} · 5h ${account.fiveHour}% · 7d ${account.sevenDay}%` : "";
+}
+
 export function loadHistory(): string[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);

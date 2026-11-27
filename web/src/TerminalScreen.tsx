@@ -4,7 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import type { Api, Session } from "./api";
 import { loadQuickReplies, saveQuickReplies } from "./config";
-import { lineToSend, loadHistory, remember, saveHistory, step } from "./inputLine";
+import { accountLine, lineToSend, loadHistory, remember, saveHistory, step } from "./inputLine";
 import { attachTouchScroll } from "./touchScroll";
 
 interface Props {
@@ -45,6 +45,19 @@ export function TerminalScreen({ api, session, onBack }: Props) {
   const [history, setHistory] = useState<string[]>(loadHistory);
   const [at, setAt] = useState(-1);
   const [error, setError] = useState("");
+  const [account, setAccount] = useState(session.account);
+
+  // Usage moves in minutes: ask again every minute while the terminal is open (the server caches cswap for 30 s).
+  useEffect(() => {
+    setAccount(session.account);
+    const refresh = () =>
+      void api
+        .sessions()
+        .then((list) => setAccount(list.find((s) => s.index === session.index)?.account))
+        .catch(() => undefined);
+    const timer = setInterval(refresh, 60_000);
+    return () => clearInterval(timer);
+  }, [api, session]);
 
   useEffect(() => {
     const el = box.current;
@@ -178,7 +191,10 @@ export function TerminalScreen({ api, session, onBack }: Props) {
         <button className="ghost" onClick={onBack} aria-label="back">
           ‹
         </button>
-        <span className="name">{session.name}</span>
+        <span className="name">
+          {session.name}
+          {account && <span className="muted small account"> {accountLine(account)}</span>}
+        </span>
         <span className={`muted small status-${status}`}>{status}</span>
         <button className="ghost" onClick={() => term.current?.focus()} aria-label="keyboard">
           ⌨

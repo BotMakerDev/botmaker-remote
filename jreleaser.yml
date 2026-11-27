@@ -6,7 +6,7 @@
 
 project:
   name: botmaker-remote
-  description: The Claude Code terminals on a dev box, from a phone — pairs with botmaker-remote-server.
+  description: The Claude Code terminals on a dev box, from a phone — pairs with botmaker-remote-claude.
   authors:
     - LiQiyeDev
   license: CC0-1.0

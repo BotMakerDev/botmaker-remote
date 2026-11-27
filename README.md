@@ -1,7 +1,7 @@
 # botmaker-remote
 
 The Claude Code terminals on a dev box, from a phone. Pairs with
-[botmaker-remote-server](https://github.com/BotMakerDev/botmaker-remote-server) over Tailscale.
+[botmaker-remote-claude](https://github.com/BotMakerDev/botmaker-remote-claude) over Tailscale.
 
 **Why.** Claude Code's Remote Control binds one Claude account, and switching accounts with `cswap` ends
 the session. This app attaches to *terminals* instead — one tmux window per account — so nothing switches

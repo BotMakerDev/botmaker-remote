@@ -26,18 +26,18 @@ export function reachSteps(host: string): string[] {
         "Open the Tailscale app and make sure it says Connected, signed in to the same account as the computer.",
         "Keep it connected: Android Settings ▸ Network ▸ VPN ▸ Tailscale ⚙ ▸ turn on Always-on VPN.",
         "Stop Android from pausing it: Settings ▸ Apps ▸ Tailscale ▸ Battery ▸ Unrestricted.",
-        "On the computer, run botmaker-remote-server --doctor: it shows whether it sees this phone online.",
+        "On the computer, run botmaker-remote-claude --doctor: it shows whether it sees this phone online.",
       ];
     case "lan":
       return [
         "Connect the phone to the same Wi-Fi as the computer (mobile data cannot reach a local address).",
         "Check the server still runs with --lan: the address changes when the computer changes network.",
-        "On the computer, run botmaker-remote-server --doctor.",
+        "On the computer, run botmaker-remote-claude --doctor.",
       ];
     default:
       return [
         "Check the phone has a network connection.",
-        "On the computer, run botmaker-remote-server --doctor.",
+        "On the computer, run botmaker-remote-claude --doctor.",
       ];
   }
 }
